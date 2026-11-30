@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="flowlix_bg">#141413</color>
+    <style name="FlowlixTheme" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/flowlix_bg</item>
+        <item name="android:colorAccent">#FF6A4F</item>
+        <item name="android:colorPrimary">#141413</item>
+        <item name="android:colorPrimaryDark">#141413</item>
+    </style>
+</resources>

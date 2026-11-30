@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Flowlix TV</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- Login -->
+<section id="login" class="login" hidden>
+  <div class="login-side">
+    <div class="brand big"><i></i><span>Flowlix</span><b>TV</b></div>
+    <h1>شغّل اشتراكك على الشاشة،<br>من غير أي تطبيق مدفوع.</h1>
+    <p class="muted">ادخل بيانات اشتراك الـ IPTV اللي معاك. البيانات بتتحفظ على الشاشة دي بس.</p>
+    <p class="by">Flowlix Studio</p>
+  </div>
+  <div class="login-card" data-zone="login">
+    <div class="seg" role="tablist">
+      <div class="f seg-btn" data-act="mode" data-mode="xtream" tabindex="0">Xtream Codes</div>
+      <div class="f seg-btn" data-act="mode" data-mode="m3u" tabindex="0">رابط M3U</div>
+    </div>
+
+    <div class="fields" id="f-xtream">
+      <label><span>السيرفر <small>Server URL</small></span>
+        <input class="f" id="in-server" dir="ltr" placeholder="http://example.com:8080" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label><span>اسم المستخدم <small>Username</small></span>
+        <input class="f" id="in-user" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label><span>كلمة السر <small>Password</small></span>
+        <input class="f" id="in-pass" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+    </div>
+
+    <div class="fields" id="f-m3u" hidden>
+      <label><span>رابط القائمة <small>M3U / M3U8 URL</small></span>
+        <input class="f" id="in-m3u" dir="ltr" placeholder="http://example.com/get.php?username=…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <p class="hint">لو الرابط فيه username و password، التطبيق هيحوّله تلقائياً لـ Xtream عشان تظهر الأفلام والمسلسلات مقسّمة.</p>
+    </div>
+
+    <p class="err" id="login-err" hidden></p>
+    <div class="f btn primary wide" data-act="login" tabindex="0" id="btn-login">دخول</div>
+    <p class="hint center">استخدم الأسهم للتنقل، و OK للكتابة أو الاختيار</p>
+  </div>
+</section>
+
+<!-- App -->
+<section id="app" class="app" hidden>
+  <aside class="side" data-zone="nav">
+    <div class="brand"><i></i><span>Flowlix</span><b>TV</b></div>
+    <nav id="nav">
+      <div class="f nav-btn" data-act="view" data-view="live" tabindex="0"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3"/></svg><span>بث مباشر</span></div>
+      <div class="f nav-btn" data-act="view" data-view="movies" tabindex="0"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M16 3v18M4 8h4M4 13h4M4 18h4M16 8h4M16 13h4M16 18h4"/></svg><span>أفلام</span></div>
+      <div class="f nav-btn" data-act="view" data-view="series" tabindex="0"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 4h10"/></svg><span>مسلسلات</span></div>
+      <div class="f nav-btn" data-act="view" data-view="favs" tabindex="0"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8L3.5 9.7l5.9-.9z"/></svg><span>المفضلة</span></div>
+      <div class="f nav-btn" data-act="view" data-view="search" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>بحث</span></div>
+      <div class="f nav-btn" data-act="view" data-view="settings" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1"/></svg><span>الإعدادات</span></div>
+    </nav>
+    <div class="side-foot">
+      <div class="clock" id="clock" dir="ltr">--:--</div>
+      <div class="muted small" id="exp"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="head">
+      <h2 id="title">بث مباشر</h2>
+      <span class="count" id="count"></span>
+    </header>
+    <div class="content" id="content"></div>
+  </main>
+</section>
+
+<!-- Loading + toast -->
+<div class="loader" id="loader" hidden><div class="spin"></div><p id="loader-text">جاري التحميل…</p></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
