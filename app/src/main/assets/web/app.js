@@ -210,6 +210,36 @@
     return { type: "xtream", server, user, pass, info: { exp: j.user_info.exp_date, max: j.user_info.max_connections, status: j.user_info.status } };
   }
 
+  // Some providers only answer known players, so login tries several player identities
+  // and keeps the first one the server accepts.
+  const UAS = [
+    "", // app default (VLC)
+    "IPTVSmartersPro",
+    "TiviMate/4.7.0 (Android 11)",
+    "okhttp/4.12.0",
+    "Lavf/58.76.100",
+    "Mozilla/5.0 (Linux; Android 11; Smart TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+  ];
+  const retryable = e => /^HTTP (400|401|403|404|405|406|444|451|5\d\d)$|^bad-json$|^not-m3u$/.test(String(e && e.message || e));
+  async function tryEach(fn) {
+    const list = N && N.setPref ? UAS : [store.get("fx.ua", "")];
+    let last;
+    for (let i = 0; i < list.length; i++) {
+      if (N && N.setPref) N.setPref("ua", list[i]);
+      if (list.length > 1) $("#loader-text").textContent = "بنجرّب طريقة اتصال " + (i + 1) + " من " + list.length + "…";
+      try { const r = await fn(); store.set("fx.ua", list[i]); return r; }
+      catch (e) { last = e; if (String(e && e.message) === "auth" || !retryable(e)) throw e; }
+    }
+    if (N && N.setPref) N.setPref("ua", store.get("fx.ua", ""));
+    throw last;
+  }
+  async function m3uLogin(url) {
+    const txt = await getText(url);
+    if (!/#EXTM3U|#EXTINF/i.test(txt)) throw new Error("not-m3u");
+    applyM3U(txt);
+    return { type: "m3u", url };
+  }
+
   async function doLogin() {
     $("#login-err").hidden = true;
     try {
@@ -217,7 +247,14 @@
         const server = normServer($("#in-server").value), user = $("#in-user").value.trim(), pass = $("#in-pass").value.trim();
         if (!server || !user || !pass) return showLoginErr("اكتب السيرفر واسم المستخدم وكلمة السر.");
         loading(true, "بنتأكد من الاشتراك…");
-        S.acct = await xtreamLogin(server, user, pass);
+        try {
+          S.acct = await tryEach(() => xtreamLogin(server, user, pass));
+        } catch (e) {
+          if (String(e && e.message) === "auth") throw e;
+          // Xtream API closed on this server: fall back to its M3U playlist.
+          const m3u = server + "/get.php?username=" + encodeURIComponent(user) + "&password=" + encodeURIComponent(pass) + "&type=m3u_plus&output=ts";
+          S.acct = await tryEach(() => m3uLogin(m3u));
+        }
       } else {
         let url = $("#in-m3u").value.trim().replace(/\s+/g, "");
         if (!url) return showLoginErr("الصق رابط الـ M3U.");
@@ -228,15 +265,10 @@
         if (m) {
           const q = new URLSearchParams(m[2]);
           if (q.get("username") && q.get("password")) {
-            try { acct = await xtreamLogin(m[1], q.get("username"), q.get("password")); } catch (e) { acct = null; }
+            try { acct = await tryEach(() => xtreamLogin(m[1], q.get("username"), q.get("password"))); } catch (e) { acct = null; }
           }
         }
-        if (!acct) {
-          const txt = await getText(url);
-          if (!/#EXTM3U|#EXTINF/i.test(txt)) throw new Error("not-m3u");
-          acct = { type: "m3u", url };
-          applyM3U(txt);
-        }
+        if (!acct) acct = await tryEach(() => m3uLogin(url));
         S.acct = acct;
       }
       store.set("fx.acct", S.acct);
@@ -249,6 +281,7 @@
       else if (m.indexOf("status:") === 0) showLoginErr("حالة الاشتراك: " + m.slice(7) + ". كلّم مزوّد الخدمة.");
       else if (m === "not-m3u") showLoginErr("الرابط ده مش قائمة M3U. اتأكد منه من مزوّد الخدمة.");
       else if (m === "bad-json") showLoginErr("السيرفر رد برد غريب. اتأكد من عنوان السيرفر والبورت.");
+      else if (/^HTTP 40[134]$/.test(m)) showLoginErr("السيرفر رافض الاتصال من التطبيق ده (" + m + "). غالباً المزوّد قافل الاشتراك على تطبيق معيّن أو جهاز معيّن. اسأله: الاشتراك بيشتغل على أنهي تطبيق؟");
       else showLoginErr("مش قادر أوصل للسيرفر. اتأكد من العنوان والنت. (" + m + ")");
     }
   }
@@ -640,7 +673,7 @@
     const a = S.acct, info = a.info || {};
     const exp = info.exp ? new Date(+info.exp * 1000) : null;
     const ext = liveExt(), ua = store.get("fx.ua", "");
-    const UAS = [["", "افتراضي (VLC)"], ["IPTVSmartersPro", "Smarters"], ["Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Safari/537.36", "متصفح"]];
+    const UAOPTS = [["", "افتراضي (VLC)"], ["IPTVSmartersPro", "Smarters"], ["TiviMate/4.7.0 (Android 11)", "TiviMate"], ["okhttp/4.12.0", "okhttp"]];
     const opt = (act, v, label, on) => '<div class="f chip' + (on ? " on" : "") + '" data-act="' + act + '" data-v="' + esc(v) + '" tabindex="0">' + label + "</div>";
     $("#content").innerHTML = '<div class="scroll" data-zone="settings"><div class="rows">' +
       '<div class="row"><span class="k">نوع الاشتراك</span><span class="v">' + (a.type === "xtream" ? "Xtream Codes" : "M3U") + "</span></div>" +
@@ -649,7 +682,7 @@
       (exp ? '<div class="row"><span class="k">ينتهي الاشتراك</span><span class="v">' + exp.toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" }) + "</span></div>" : "") +
       (info.max ? '<div class="row"><span class="k">عدد الأجهزة المسموح</span><span class="v">' + esc(info.max) + "</span></div>" : "") +
       (a.type === "xtream" ? '<div class="row"><span class="k">صيغة البث المباشر<br><span class="hint">لو قناة بتقطع أو مش بتشتغل، جرّب التانية</span></span><span class="opts">' + opt("ext", "ts", "TS", ext === "ts") + opt("ext", "m3u8", "HLS", ext === "m3u8") + "</span></div>" : "") +
-      '<div class="row"><span class="k">هوية المشغّل<br><span class="hint">بعض السيرفرات بتقبل مشغّلات معيّنة بس</span></span><span class="opts">' + UAS.map(u => opt("ua", u[0], u[1], ua === u[0])).join("") + "</span></div>" +
+      '<div class="row"><span class="k">هوية المشغّل<br><span class="hint">بعض السيرفرات بتقبل مشغّلات معيّنة بس</span></span><span class="opts">' + UAOPTS.map(u => opt("ua", u[0], u[1], ua === u[0])).join("") + "</span></div>" +
       '<div class="row"><span class="k">تحديث القوائم من السيرفر</span><div class="f btn" data-act="reload" tabindex="0">تحديث</div></div>' +
       '<div class="row"><span class="k">مسح سجل المشاهدة</span><div class="f btn" data-act="clear-recent" tabindex="0">مسح</div></div>' +
       '<div class="row"><span class="k">تسجيل الخروج من الاشتراك</span><div class="f btn" data-act="logout" tabindex="0">خروج</div></div>' +
